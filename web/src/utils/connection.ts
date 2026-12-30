@@ -1,8 +1,5 @@
 import type { Action, Message, Tile } from "./model"
-
-export function deadline(unlock: number, offset: number, received: number) {
-  return Math.min(received + 3000, unlock - offset)
-}
+import { deadline } from "./lock-time"
 
 export function connectBoard(socket: { current: WebSocket | null }, dispatch: (action: Action) => void) {
   let attempt: AbortController | undefined

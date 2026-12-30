@@ -1,8 +1,5 @@
 import { useEffect, useReducer } from "react"
-
-export function secondsLeft(remaining: number) {
-  return Math.min(3, Math.max(0, Math.ceil(remaining / 1000)))
-}
+import { secondsLeft } from "../utils/lock-time"
 
 function useExpiry(until: number, countdown: boolean) {
   const [, refresh] = useReducer((n: number) => n + 1, 0)

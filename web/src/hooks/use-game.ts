@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from "react"
-import { connectBoard } from "./connection"
-import { initial, reduce, rankings, type Command } from "./model"
+import { connectBoard } from "../utils/connection"
+import { initial, reduce, rankings, type Command } from "../utils/model"
 
 export function useGame() {
   const [state, dispatch] = useReducer(reduce, initial)

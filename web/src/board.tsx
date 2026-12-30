@@ -1,9 +1,9 @@
 import { memo } from "react"
 import { Grid2x2, Maximize, Minus, Plus, ShieldCheck } from "lucide-react"
-import { useLock, useCountdown } from "./use-timers"
-import { color } from "./model"
-import type { Game } from "./use-game"
-import { useBoard } from "./use-board"
+import { useBoard } from "./hooks/use-board"
+import type { Game } from "./hooks/use-game"
+import { useLock, useCountdown } from "./hooks/use-timers"
+import { color } from "./utils/model"
 
 type CellProps = {
   id: number

@@ -6,16 +6,7 @@ import {
   type PointerEvent,
   type KeyboardEvent,
 } from "react"
-
-type Point = { x: number; y: number }
-type View = Point & { scale: number }
-const home: View = { x: 0, y: 0, scale: 1 }
-const clamp = (x: number, limit: number) => Math.min(limit, Math.max(-limit, x))
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-function constrain(view: View, size: number) {
-  const limit = (size * (view.scale - 1)) / 2
-  return { scale: view.scale, x: clamp(view.x, limit), y: clamp(view.y, limit) }
-}
+import { constrain, distance, home, type Point } from "../utils/board-view"
 
 export function useBoard(claim: (id: number) => void) {
   const frame = useRef<HTMLDivElement>(null)

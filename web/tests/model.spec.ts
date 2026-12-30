@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { color, reduce, initial, rankings } from "../src/model"
+import { color, reduce, initial, rankings } from "../src/utils/model"
 
 test("an older event cannot steal a newer tile or undo a rename", () => {
   const owner = { id: 2, name: "Fern", revision: 1 }

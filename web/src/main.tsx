@@ -9,9 +9,9 @@ import "./profile.css"
 import "./responsive.css"
 import { Board } from "./board"
 import { Profile } from "./profile"
-import { useGame } from "./use-game"
-import { usePanel } from "./use-panel"
-import { color } from "./model"
+import { useGame } from "./hooks/use-game"
+import { usePanel } from "./hooks/use-panel"
+import { color } from "./utils/model"
 
 function Game() {
   const game = useGame()

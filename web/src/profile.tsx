@@ -1,7 +1,7 @@
 import { Pencil, Eye, EyeOff, Trophy, Link2 } from "lucide-react"
-import { color } from "./model"
-import type { Game } from "./use-game"
-import type { Panel } from "./use-panel"
+import type { Game } from "./hooks/use-game"
+import type { Panel } from "./hooks/use-panel"
+import { color } from "./utils/model"
 
 function Sprite({ id }: { id: number }) {
   return (

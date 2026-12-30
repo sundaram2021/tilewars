@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { deadline } from "../src/connection"
-import { secondsLeft } from "../src/use-timers"
+import { deadline, secondsLeft } from "../src/utils/lock-time"
 
 test("a delayed snapshot cannot turn a three-second lock into four", () => {
   for (const drift of [-60000, 0, 60000]) {
