@@ -2,7 +2,7 @@
 
 [Back to the README](../readme.md)
 
-## Live delivery
+## Production delivery
 
 I tested [the previous build](https://github.com/sundaram2021/tilewars/commit/729662ac46d06e0356c7bf3791787afd165148ff) and [the optimized build](https://github.com/sundaram2021/tilewars/commit/56266d1217a87b4754c2db3bb1765c690cf21f46) on one Go service and managed PostgreSQL in Singapore. Both tests used the same remote runner, 100 guest sessions and 84 test tiles. I created the guests in the first run and reused their cookies in the second. I used the browser connection code with Node WebSockets. I waited for each client to receive a snapshot before measuring.
 
@@ -35,6 +35,25 @@ Both builds had one winner and 99 rejections in the 100-way race. All clients ag
 ### Earlier runs
 
 Before adding ping probes I saw 111.5 ms and 130.2 ms p95 with 50 and 100 clients. A later run reached 678.8 ms and 574.6 ms. An isolated 50-client repeat reached 287.6 ms. Those runs used different clients or shared the test machine with other work. I kept them separate from the comparison above.
+
+## Singapore test
+
+I used two free Render services in Singapore with [the same game code as production](https://github.com/sundaram2021/tilewars/compare/56266d1217a87b4754c2db3bb1765c690cf21f46...ed6e61c47a0ca1cb8c34a08964124f6c2e2f3eab). One hosted the game with a temporary PostgreSQL 17 database. The other ran Node WebSocket clients through the game's connection code. Each client had its own guest session. Playwright recorded [one player's view](https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4) through an extra socket that I excluded from the measurements.
+
+I ran one match per group size. Every player started with zero tiles. After all clients received the empty board, they claimed 300 distinct tiles. They then made 300 more claims across 84 of those tiles. Both rounds ran at 20 claims per second in total. I used the same send-to-receipt timing as in production.
+
+| Players | Round | Peer updates | Median | p95 | p99 | Ping p95 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 50 | First claims | 14,700 | 8.82 ms | 22.79 ms | 76.74 ms | 6.36 ms |
+| 50 | Recaptures | 14,700 | 8.39 ms | 10.64 ms | 13.40 ms | 6.25 ms |
+| 100 | First claims | 29,700 | 9.99 ms | 44.48 ms | 80.34 ms | 9.15 ms |
+| 100 | Recaptures | 29,700 | 9.61 ms | 17.50 ms | 46.62 ms | 6.32 ms |
+
+I counted each delivery to another player once. The 100-player round produced 300 × 99 = 29,700 deliveries. All 88,800 expected deliveries arrived across the four rounds.
+
+After timing, everyone tried to claim tile 1,024 at once. One player won in each match. The other 49 or 99 claims failed as expected. All clients received 601 changes including their own, and the final 301 owned tiles matched a fresh snapshot.
+
+The recapture rounds are the closest match to production. The network route, service tier and database placement differed. One run per size can’t isolate any one factor or establish what production users in Singapore would see.
 
 ## CPU and memory
 

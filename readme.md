@@ -2,9 +2,9 @@
   <img src="web/public/mark.svg" width="42" alt="" />
   <h1>TileWars</h1>
   <p>One shared board. 1,024 tiles. Hold the most to take the lead.</p>
-  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="https://tilewars-7tvy.onrender.com/demo.mp4"><b>Watch ten players compete</b></a> · <a href="#benchmarks">Benchmarks</a></p>
-  <a href="https://tilewars-7tvy.onrender.com/demo.mp4"><img width="480" src="docs/board.png" alt="Watch ten Playwright guests fight for the lead on one live board" /></a>
-  <p><small>One player’s view of ten Playwright guests competing on the live board.</small></p>
+  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4"><b>100-player demo (38s, MP4)</b></a> · <a href="#benchmarks">Benchmarks</a> · <a href="#trade-offs">Trade-offs</a></p>
+  <a href="https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4"><img width="480" src="docs/board-100.png" alt="100 players online with five players tied for first place" /></a>
+  <p>100 simulated players start on an empty board. Playwright records one player’s view.</p>
 </div>
 
 ## Play
@@ -15,35 +15,39 @@ Pinch to zoom and drag to pan. On a keyboard, use the arrow keys and Enter.
 
 ## How it works
 
-I chose React so unchanged tiles can skip rendering. TypeScript checks the event types, and Vite builds the frontend into static files.
+I chose React to skip rendering unchanged tiles, TypeScript to check event types and Vite to build the site. Go serves the site and WebSockets on one port. Each socket has its own writer so slow connections don’t block others.
 
-Go serves the app and WebSockets on one port. Each socket has its own writer so a slow browser can’t hold up the others. PostgreSQL settles competing claims in one update and keeps the board across restarts.
+- For each claim, the browser sends the tile ID and version. Go identifies the player by cookie. One PostgreSQL update checks the version and lock, sets the owner and bumps the version. Only one claim can win per version.
+- After the commit, Go sends just the changed tile. Each browser updates its own leaderboard.
+- On connection, Go queues changes before reading the board, sends a fresh snapshot, then drains the queue. Clients ignore older versions. If a slow client fills its queue, it reconnects for a fresh snapshot.
 
-- **Identity.** A random cookie brings you back as the same guest. The server picks the owner from the session.
-- **Claims.** Each click sends the tile ID and version. One SQL update checks the version and lock, changes the owner and bumps the version. Only one player can win that version.
-- **Live updates.** Once PostgreSQL commits, Go pushes only the changed tile over WebSockets. Each browser counts the tiles to update its leaderboard.
-- **Reconnects.** I queue updates before reading the board, send the snapshot first, then drain the queue. Clients ignore old versions. If setup stalls, the client drops that attempt and retries with a delay. A fresh snapshot repairs any gaps.
+## Trade-offs
 
-I kept presence and broadcasts in one process. Running multiple instances would need a shared event stream and presence tracking. Guest identities are tied to a browser, so clearing cookies loses access.
+- **One Go instance** keeps broadcasts and online counts simple. More instances would need to share both.
+- **PostgreSQL** adds a round trip to each claim. Waiting for the commit keeps ownership consistent across restarts.
+- **Guest cookies** let anyone play right away. Clearing the cookie loses access to that identity.
 
 ## Benchmarks
 
-I sent 300 claims per round at about 20 per second from one cloud runner to Render in Singapore. I timed delivery to other WebSocket clients, excluding setup and rendering. The p95 is the time by which 95% of updates arrived.
+Each simulated player had a WebSocket. I sent 300 claims per round at 20 per second in total. I timed each claim from send to receipt by other players, excluding setup and rendering. **p95** is the time within which 95% of updates arrived.
 
-| Players | Updates per run | Before p95 | New p95 | New ping p95 |
-| ---: | ---: | ---: | ---: | ---: |
-| 50 | 14,700 | 271.5 ms | 149.9 ms | 142.9 ms |
-| 100 | 29,700 | 455.6 ms | 195.1 ms | 183.1 ms |
+| Test | 50 players · p95 | 100 players · p95 |
+| --- | ---: | ---: |
+| Production · recaptures before tuning | 271.5 ms | 455.6 ms |
+| Production · recaptures after tuning | 149.9 ms | 195.1 ms |
+| Singapore test · first claims | 22.79 ms | 44.48 ms |
+| Singapore test · recaptures | 10.64 ms | 17.50 ms |
 
-All 44,400 expected updates arrived once after the change. When 100 players tried the same tile version, one won and 99 got a conflict.
+- In **production**, a remote runner connected through a proxy to Render in Singapore. Players competed over 84 tiles backed by managed PostgreSQL.
+- In the **Singapore test**, one Render service ran the same game code with local PostgreSQL. A second service in Singapore simulated the players. They claimed 300 empty tiles, then competed over 84 of them.
 
-Both live rounds missed my 80 ms p95 target. Database work through queuing took 2.2–4.1 ms at p95. Idle pings took 97.6 ms at p95 on this route. Ping times also improved between runs, so I can’t credit the server changes for the full drop.
+Every update arrived, including 44,400 per production build and 88,800 across both test matches. Each race for one tile had a single winner.
+
+Only the separate test met my 80 ms p95 target. The network path and database setup differed, so that result doesn’t predict production latency.
 
 ### Go profiling
 
-Go’s CPU and allocation profiles pointed to the socket writer. I now reuse one write timer per connection, send heartbeats in the background and keep only the latest online count. Each client has a separate queue for tile changes. If it fills, I disconnect the client so it can reload the board.
-
-I ran each build twice locally with 100 clients and 600 claims per run. These are averages.
+I reused one timer per socket, moved heartbeats to the background and kept only the latest online count. I averaged two local runs per build, each with 100 clients and 600 claims.
 
 | Go server | Before | After |
 | --- | ---: | ---: |
@@ -78,4 +82,4 @@ npx playwright install chromium --only-shell
 npm test
 ```
 
-[Render config](render.yaml) · [Test workflow](.github/workflows/test.yml) · [Demo file](web/public/demo.mp4)
+[Render config](render.yaml) · [Test workflow](.github/workflows/test.yml) · [10-player demo](https://tilewars-7tvy.onrender.com/demo.mp4)
