@@ -28,6 +28,24 @@ const Cell = memo(function Cell({ id, owner, name, until, focused, pending, mine
   )
 })
 
+const Cells = memo(function Cells({ state, focus }: { state: Game["state"]; focus: number }) {
+  return state.tiles.map((item, id) => {
+    const owner = item?.owner.id ?? 0
+    return (
+      <Cell
+        key={id}
+        id={id}
+        owner={owner}
+        mine={owner === state.me && owner !== 0}
+        name={state.players[owner]?.name ?? "Unclaimed"}
+        pending={!!state.pending[id]}
+        focused={focus === id}
+        until={item ? item.unlock - state.offset : 0}
+      />
+    )
+  })
+})
+
 export function Board({ game, highlight }: { game: Game; highlight: boolean }) {
   const b = useBoard()
   const { state } = game
@@ -79,21 +97,7 @@ export function Board({ game, highlight }: { game: Game; highlight: boolean }) {
           className={`grid ${highlight ? "highlight" : ""}`}
           style={{ transform: `translate(${x}px, ${y}px) scale(${scale})` }}
         >
-          {state.tiles.map((item, id) => {
-            const owner = item?.owner.id ?? 0
-            return (
-              <Cell
-                key={id}
-                id={id}
-                owner={owner}
-                mine={owner === state.me && owner !== 0}
-                name={state.players[owner]?.name ?? "Unclaimed"}
-                pending={!!state.pending[id]}
-                focused={b.focus === id}
-                until={item ? item.unlock - state.offset : 0}
-              />
-            )
-          })}
+          <Cells state={state} focus={b.focus} />
         </div>
       </div>
       <div className="caption">
