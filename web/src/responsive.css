@@ -1,3 +1,24 @@
+@media (min-width: 861px) and (max-height: 810px) {
+  .leaders {
+    padding-bottom: 13px;
+  }
+  .leaders ol {
+    --row-height: 32px;
+  }
+  .leaders summary {
+    padding-block: 12px;
+  }
+}
+@media (min-width: 861px) and (max-height: 745px) {
+  .leaders ol {
+    --row-height: 29px;
+    margin-top: 4px;
+  }
+  .leaders p,
+  .leaders button {
+    margin-top: 8px;
+  }
+}
 @media (max-width: 860px) {
   body {
     padding: 0 16px 32px;

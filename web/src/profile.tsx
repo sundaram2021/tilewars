@@ -1,3 +1,4 @@
+import { memo } from "react"
 import { Pencil, Eye, EyeOff, Trophy, Link2 } from "lucide-react"
 import type { Game } from "./hooks/use-game"
 import type { Panel } from "./hooks/use-panel"
@@ -14,8 +15,22 @@ function Sprite({ id }: { id: number }) {
     </svg>
   )
 }
+
+type ScoreProps = { id: number; name?: string; count: number; isMe: boolean }
+
+const Score = memo(function Score({ id, name, count, isMe }: ScoreProps) {
+  return (
+    <li>
+      <Sprite id={id} />
+      <span>{name}</span>
+      {isMe && <small>You</small>}
+      <b>{count}</b>
+    </li>
+  )
+})
+
 export function Profile({ game, panel }: { game: Game; panel: Panel }) {
-  const { state, player, mine, scores } = game
+  const { state, player, mine, rank, scores } = game
   return (
     <aside>
       <section className="panel profile">
@@ -51,20 +66,19 @@ export function Profile({ game, panel }: { game: Game; panel: Panel }) {
         <summary>
           <Trophy size={21} fill="#ffce55" /> Leaderboard
         </summary>
-        <ol>
-          {scores.slice(0, 5).map(([id, count]) => (
-            <li key={id}>
-              <Sprite id={id} />
-              <span>{state.players[id]?.name}</span>
-              {id === state.me && <small>You</small>}
-              <b>{count}</b>
-            </li>
+        <ol aria-label="Player rankings" tabIndex={scores.length > 5 ? 0 : undefined}>
+          {scores.map(([id, count]) => (
+            <Score
+              key={id}
+              id={id}
+              name={state.players[id]?.name}
+              count={count}
+              isMe={id === state.me}
+            />
           ))}
         </ol>
         {!scores.length && <p>Claim a tile to take the lead.</p>}
-        {scores.length > 5 && (
-          <p>Your rank · {mine ? `#${scores.findIndex(([id]) => id === state.me) + 1}` : "Unranked"}</p>
-        )}
+        {scores.length >= 5 && <p>Your rank · {rank ? `#${rank}` : "Unranked"}</p>}
         <button className="wide primary" onClick={panel.share}>
           <Link2 /> Invite friends
         </button>

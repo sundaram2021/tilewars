@@ -37,11 +37,13 @@ export function useGame() {
     send({ type: "claim", id, version: tile?.version ?? 0 })
   }
   const player = state.players[state.me]
-  const mine = scores.find(([id]) => id === state.me)?.[1] ?? 0
+  const rank = scores.findIndex(([id]) => id === state.me) + 1
+  const mine = scores[rank - 1]?.[1] ?? 0
   return {
     state,
     player,
     mine,
+    rank,
     scores,
     claim,
     notify,

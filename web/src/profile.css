@@ -98,20 +98,59 @@ details[open] summary:after {
 details:not([open]) {
   padding-bottom: 0;
 }
-ol {
+details[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+.leaders ol {
+  --row-height: 37px;
+  max-height: calc(5 * var(--row-height));
+  margin-top: 7px;
   padding: 0;
   counter-reset: players;
-  border-top: 1px solid var(--line);
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
+}
+.leaders ol[tabindex] {
+  padding-right: 10px;
+}
+.leaders ol:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+.leaders ol::-webkit-scrollbar {
+  width: 7px;
+}
+.leaders ol::-webkit-scrollbar-track {
+  background: #eee9ff;
+  border-radius: 8px;
+}
+.leaders ol::-webkit-scrollbar-thumb {
+  background: #8967de;
+  border-radius: 8px;
+  min-height: 28px;
+}
+.leaders ol::-webkit-scrollbar-thumb:hover {
+  background: var(--purple);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .leaders ol {
+    scrollbar-width: thin;
+    scrollbar-color: #8967de #eee9ff;
+  }
 }
 li {
   counter-increment: players;
   font-size: 14px;
-  margin: 14px 0;
+  height: var(--row-height);
 }
 li:before {
   content: counter(players);
   text-align: center;
-  width: 16px;
+  flex: none;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-size: 13px;
 }
@@ -127,8 +166,8 @@ li b {
   text-align: center;
   font-size: 14px;
   color: var(--muted);
-  margin: 20px 0;
+  margin: 10px 0 0;
 }
 .leaders button {
-  margin-top: 17px;
+  margin-top: 14px;
 }
