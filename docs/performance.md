@@ -2,6 +2,12 @@
 
 [Back to the README](../readme.md)
 
+## 100-player demo
+
+The [README match](../readme.md) is a separate local run. Playwright controlled one player in Chromium. Another 99 WebSocket clients played on the same empty board. All 100 guests claimed tiles. The lead changed nine times.
+
+The clients received all 1,030 ownership changes, including 296 recaptures. All 100 clients agreed with PostgreSQL on the final 734 owned tiles. I verified 100 distinct fill colors in the [final frame](board-100.png).
+
 ## Production delivery
 
 I tested [the previous build](https://github.com/sundaram2021/tilewars/commit/729662ac46d06e0356c7bf3791787afd165148ff) and [the optimized build](https://github.com/sundaram2021/tilewars/commit/56266d1217a87b4754c2db3bb1765c690cf21f46) on one Go service and managed PostgreSQL in Singapore. Both tests used the same remote runner, 100 guest sessions and 84 test tiles. I created the guests in the first run and reused their cookies in the second. I used the browser connection code with Node WebSockets. I waited for each client to receive a snapshot before measuring.
@@ -38,7 +44,7 @@ Before adding ping probes I saw 111.5 ms and 130.2 ms p95 with 50 and 100 client
 
 ## Singapore test
 
-I used two free Render services in Singapore with [the same game code as production](https://github.com/sundaram2021/tilewars/compare/56266d1217a87b4754c2db3bb1765c690cf21f46...ed6e61c47a0ca1cb8c34a08964124f6c2e2f3eab). One hosted the game with a temporary PostgreSQL 17 database. The other ran Node WebSocket clients through the game's connection code. Each client had its own guest session. Playwright recorded [one player's view](https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4) through an extra socket that I excluded from the measurements.
+I used two free Render services in Singapore with [the same game code as production](https://github.com/sundaram2021/tilewars/compare/56266d1217a87b4754c2db3bb1765c690cf21f46...ed6e61c47a0ca1cb8c34a08964124f6c2e2f3eab). One hosted the game with a temporary PostgreSQL 17 database. The other ran Node WebSocket clients through the game's connection code. Each client had its own guest session. I excluded the extra socket used for recording from the measurements.
 
 I ran one match per group size. Every player started with zero tiles. After all clients received the empty board, they claimed 300 distinct tiles. They then made 300 more claims across 84 of those tiles. Both rounds ran at 20 claims per second in total. I used the same send-to-receipt timing as in production.
 

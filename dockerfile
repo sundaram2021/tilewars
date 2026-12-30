@@ -17,5 +17,6 @@ FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=server /tilewars .
 COPY --from=ui /web/dist ./web/dist
+COPY docs/demo-100.mp4 ./web/dist/demo-100.mp4
 EXPOSE 8080
 ENTRYPOINT ["/app/tilewars"]

@@ -2,14 +2,16 @@
   <img src="web/public/mark.svg" width="42" alt="" />
   <h1>TileWars</h1>
   <p>One shared board. 1,024 tiles. Hold the most to take the lead.</p>
-  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4"><b>100-player demo (38s, MP4)</b></a> · <a href="#benchmarks">Benchmarks</a> · <a href="#trade-offs">Trade-offs</a></p>
-  <a href="https://raw.githubusercontent.com/sundaram2021/tilewars/main/docs/demo-100.mp4"><img width="480" src="docs/board-100.png" alt="100 players online with five players tied for first place" /></a>
-  <p>100 simulated players start on an empty board. Playwright records one player’s view.</p>
+  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="#benchmarks">Benchmarks</a> · <a href="#trade-offs">Trade-offs</a></p>
+  <a href="https://tilewars-7tvy.onrender.com/demo-100.mp4"><img src="docs/demo-100.webp" width="600" alt="A match starts with an empty board. 100 simulated players claim tiles in 100 colors and trade the lead nine times." /></a>
+  <p>100 simulated players · 100 colors · 9 lead changes · <a href="https://tilewars-7tvy.onrender.com/demo-100.mp4">Play with controls (41s)</a></p>
 </div>
 
 ## Play
 
 Tap a tile to claim it. A white dot protects it for three seconds. Then anyone can steal it. Open a private window to play against yourself.
+
+Your tiles have a dark outline. Use **Highlight my tiles** to dim the rest.
 
 Pinch to zoom and drag to pan. On a keyboard, use the arrow keys and Enter.
 
@@ -25,6 +27,7 @@ I chose React to skip rendering unchanged tiles, TypeScript to check event types
 
 - **One Go instance** keeps broadcasts and online counts simple. More instances would need to share both.
 - **PostgreSQL** adds a round trip to each claim. Waiting for the commit keeps ownership consistent across restarts.
+- **Player colors** use the golden angle to spread hues across guest IDs. Similar shades can still occur, so your tiles also have an outline.
 - **Guest cookies** let anyone play right away. Clearing the cookie loses access to that identity.
 
 ## Benchmarks
@@ -82,4 +85,4 @@ npx playwright install chromium --only-shell
 npm test
 ```
 
-[Render config](render.yaml) · [Test workflow](.github/workflows/test.yml) · [10-player demo](https://tilewars-7tvy.onrender.com/demo.mp4)
+[Render config](render.yaml) · [Test workflow](.github/workflows/test.yml)
