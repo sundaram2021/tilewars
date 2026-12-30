@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: tilewars
+    runtime: docker
+    dockerfilePath: ./dockerfile
+    region: singapore
+    plan: 0.5c-512mb
+    numInstances: 1
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - readme.md
+        - .github/**
+        - web/tests/**
+        - game/*_test.go
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tilewars-db
+          property: connectionString
+databases:
+  - name: tilewars-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    postgresMajorVersion: "17"
+    ipAllowList: []
