@@ -1,0 +1,134 @@
+aside {
+  display: grid;
+  gap: 21px;
+  min-width: 0;
+}
+.profile,
+.leaders {
+  padding: 0 18px 20px;
+}
+.land {
+  background: #b5e1ff url("/hills.svg") center bottom/cover no-repeat;
+  aspect-ratio: 160/48;
+  margin: 0 -18px;
+  border-bottom: 2px solid var(--ink);
+  position: relative;
+}
+.land .sprite {
+  width: 20%;
+  position: absolute;
+  bottom: 12%;
+  left: 40%;
+  filter: drop-shadow(0 3px 0 #19382e33);
+}
+.identity {
+  margin: 15px 0 11px;
+}
+.identity i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.identity strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.identity button {
+  margin-left: auto;
+}
+.identity strong,
+li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6446bf;
+  background: #eee9ff;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.stats {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8f7fc;
+  margin-bottom: 14px;
+  padding: 13px 0;
+}
+.stats div {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stats div + div {
+  border-left: 1px solid var(--line);
+}
+.stats b {
+  display: block;
+  font: 700 27px var(--title);
+  letter-spacing: -1px;
+  color: var(--ink);
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+summary {
+  padding: 17px 0 16px;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:after {
+  content: "";
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: 7px;
+}
+details[open] summary:after {
+  transform: rotate(225deg);
+}
+details:not([open]) {
+  padding-bottom: 0;
+}
+ol {
+  padding: 0;
+  counter-reset: players;
+  border-top: 1px solid var(--line);
+}
+li {
+  counter-increment: players;
+  font-size: 14px;
+  margin: 14px 0;
+}
+li:before {
+  content: counter(players);
+  text-align: center;
+  width: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+li .sprite {
+  width: 23px;
+  flex: none;
+}
+li b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.leaders p {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 20px 0;
+}
+.leaders button {
+  margin-top: 17px;
+}

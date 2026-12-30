@@ -54,8 +54,11 @@ export function useGame() {
         reconnect()
       }
     }
+    const disconnect = () => socket.current?.close()
+    window.addEventListener("offline", disconnect)
     void connect()
     return () => {
+      window.removeEventListener("offline", disconnect)
       stopped = true
       controller.abort()
       window.clearTimeout(timer)

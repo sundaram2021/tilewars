@@ -1,0 +1,168 @@
+:root {
+  --ink: #26243b;
+  --muted: #656379;
+  --paper: #fffefa;
+  --line: #dfddeb;
+  --purple: #7048eb;
+  --title: "Space Grotesk Variable", sans-serif;
+  --size: clamp(490px, calc(100dvh - 242px), 680px);
+  color: var(--ink);
+  font:
+    600 15px "DM Sans Variable",
+    sans-serif;
+  background:
+    radial-gradient(#dfddd4 0.85px, transparent 1px) center / 16px 16px,
+    #f8f6ed;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+}
+body {
+  padding: 0 26px 24px;
+}
+h1,
+h2,
+summary {
+  font: 700 20px var(--title);
+  letter-spacing: -0.7px;
+}
+h1,
+h2,
+header,
+button,
+.status,
+.caption,
+.bar,
+summary,
+.identity,
+li,
+.controls,
+.caption span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header,
+main {
+  margin: auto;
+  max-width: calc(var(--size) + 374px);
+}
+header {
+  height: 94px;
+  gap: 22px;
+}
+h1 {
+  margin-right: auto;
+  font-size: 34px;
+  letter-spacing: -2.2px;
+}
+.status,
+.help {
+  font-size: 14px;
+}
+i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+}
+.status i {
+  background: #ffb449;
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+}
+.status .online {
+  background: #23ad78;
+  box-shadow: 0 0 0 4px #ceefda;
+}
+.status svg {
+  display: none;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+  align-items: start;
+}
+.panel,
+dialog {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 19px;
+  box-shadow: 3px 4px 0 var(--ink);
+  overflow: hidden;
+  color: inherit;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+  user-select: none;
+}
+button {
+  justify-content: center;
+  padding: 6px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:enabled:hover,
+button[aria-pressed="true"] {
+  background: #eae4ff;
+}
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #5a41c6;
+  outline-offset: 2px;
+}
+.wide,
+.help {
+  padding: 10px 15px;
+  border: 1.7px solid var(--ink);
+  border-radius: 11px;
+  font-weight: 750;
+  background: var(--paper);
+  box-shadow: 1px 2px var(--ink);
+}
+.wide {
+  width: 100%;
+  font-size: 14px;
+}
+.wide svg {
+  width: 18px;
+  height: 18px;
+}
+.primary {
+  background: var(--purple);
+  color: white;
+}
+.primary:enabled:hover {
+  background: #6035d9;
+}
+.wide:active,
+.help:active {
+  transform: translate(1px, 2px);
+  box-shadow: none;
+}
