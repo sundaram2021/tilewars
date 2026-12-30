@@ -9,7 +9,7 @@ export type Message =
   | { type: "renamed"; player: Player }
   | { type: "resync" }
 
-type Action =
+export type Action =
   | Exclude<Message, { type: "resync" }>
   | { type: "pending"; request: number; id: number }
   | { type: "offline" }
@@ -19,7 +19,6 @@ export interface State {
   players: Record<number, Player>
   pending: Record<number, number>
   me: number
-  offset: number
   online: number
   live: boolean
   notice: string
@@ -29,7 +28,6 @@ export const initial: State = {
   tiles: Array.from({ length: 1024 }),
   players: {},
   me: 0,
-  offset: 0,
   pending: {},
   online: 0,
   live: false,
@@ -67,7 +65,6 @@ export function reduce(state: State, action: Action): State {
         players,
         me: action.player.id,
         live: true,
-        offset: action.now - Date.now(),
       }
     }
     case "claimed":

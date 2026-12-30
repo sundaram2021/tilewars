@@ -40,7 +40,7 @@ const Cells = memo(function Cells({ state, focus }: { state: Game["state"]; focu
         name={state.players[owner]?.name ?? "Unclaimed"}
         pending={!!state.pending[id]}
         focused={focus === id}
-        until={item ? item.unlock - state.offset : 0}
+        until={item ? item.unlock : 0}
       />
     )
   })
@@ -51,7 +51,7 @@ export function Board({ game, highlight }: { game: Game; highlight: boolean }) {
   const { state } = game
   const { x, y, scale } = b.view
   const tile = b.hover === undefined ? undefined : state.tiles[b.hover]
-  const seconds = useCountdown(tile ? tile.unlock - state.offset : 0)
+  const seconds = useCountdown(tile ? tile.unlock : 0)
   return (
     <section className="board panel">
       <div className="bar">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from "react"
-import { initial, reduce, rankings, type Command, type Message } from "./model"
+import { connectBoard } from "./connection"
+import { initial, reduce, rankings, type Command } from "./model"
 
 export function useGame() {
   const [state, dispatch] = useReducer(reduce, initial)
@@ -7,65 +8,7 @@ export function useGame() {
   const sequence = useRef(0)
   const scores = useMemo(() => rankings(state.tiles), [state.tiles])
 
-  useEffect(() => {
-    let stopped = false
-    let retry = 0
-    let timer: number
-    let watchdog: number
-    const controller = new AbortController()
-    function reconnect() {
-      if (stopped) return
-      window.clearTimeout(watchdog)
-      dispatch({ type: "offline" })
-      timer = window.setTimeout(connect, Math.min(12000, 400 * 2 ** retry++) + Math.random() * 250)
-    }
-    async function connect() {
-      try {
-        const result = await fetch("/session", {
-          method: "POST",
-          headers: { "X-Tilewars": "play" },
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-        })
-        if (stopped) return
-        if (!result.ok) {
-          reconnect()
-          return
-        }
-        const ws = new WebSocket(
-          `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`,
-        )
-        socket.current = ws
-        watchdog = window.setTimeout(() => ws.close(), 12000)
-        ws.onclose = reconnect
-        ws.onmessage = (event: MessageEvent<string>) => {
-          if (stopped || socket.current !== ws) return
-          const message: Message = JSON.parse(event.data)
-          if (message.type === "resync") {
-            ws.close()
-            return
-          }
-          if (message.type === "snapshot") {
-            retry = 0
-            window.clearTimeout(watchdog)
-          }
-          dispatch(message)
-        }
-      } catch {
-        reconnect()
-      }
-    }
-    const disconnect = () => socket.current?.close()
-    window.addEventListener("offline", disconnect)
-    void connect()
-    return () => {
-      window.removeEventListener("offline", disconnect)
-      stopped = true
-      controller.abort()
-      window.clearTimeout(timer)
-      window.clearTimeout(watchdog)
-      socket.current?.close()
-    }
-  }, [])
+  useEffect(() => connectBoard(socket, dispatch), [])
 
   const notify = (text: string) => dispatch({ type: "notice", text })
   useEffect(() => {
@@ -87,7 +30,7 @@ export function useGame() {
       notify("Already yours")
       return
     }
-    if (tile && tile.unlock > Date.now() + state.offset) {
+    if (tile && tile.unlock > performance.now()) {
       notify("Still protected")
       return
     }
