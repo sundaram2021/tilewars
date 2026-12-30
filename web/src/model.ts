@@ -100,7 +100,10 @@ export function rankings(tiles: State["tiles"]) {
   return [...counts].sort(([a, x], [b, y]) => y - x || a - b)
 }
 
-const colors = ["#7654ed", "#fa6757", "#13aa91", "#4088ef", "#f6aa27", "#de55a2", "#70ae30", "#ad5cd6"]
-export function color(id: number) {
-  return colors[(id - 1) % colors.length] ?? "#887d9c"
+const goldenAngle = 180 * (3 - Math.sqrt(5))
+
+export function color(id: number): string {
+  if (id === 0) return "#887d9c"
+  const hue = (295 + (id - 1) * goldenAngle) % 360
+  return `oklch(68% 0.16 ${hue})`
 }
