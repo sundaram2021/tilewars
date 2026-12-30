@@ -1,4 +1,11 @@
-import { useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
+import {
+  useRef,
+  useState,
+  type MouseEvent,
+  type FocusEvent,
+  type PointerEvent,
+  type KeyboardEvent,
+} from "react"
 
 type Point = { x: number; y: number }
 type View = Point & { scale: number }
@@ -10,7 +17,7 @@ function constrain(view: View, size: number) {
   return { scale: view.scale, x: clamp(view.x, limit), y: clamp(view.y, limit) }
 }
 
-export function useBoard() {
+export function useBoard(claim: (id: number) => void) {
   const frame = useRef<HTMLDivElement>(null)
   const [view, setView] = useState(home)
   const [focus, setFocus] = useState(0)
@@ -85,14 +92,25 @@ export function useBoard() {
   return {
     frame,
     focus,
-    setFocus,
     hover,
-    setHover,
     zoom,
     view,
     reset: () => setView(home),
-    moved,
     events: {
+      onClick(event: MouseEvent<HTMLDivElement>) {
+        if (event.detail && moved.current) return
+        if (event.target instanceof HTMLButtonElement) claim(Number(event.target.dataset.id))
+      },
+      onPointerOver(event: PointerEvent<HTMLDivElement>) {
+        if (event.target instanceof HTMLButtonElement) setHover(Number(event.target.dataset.id))
+      },
+      onFocus(event: FocusEvent<HTMLDivElement>) {
+        if (event.target instanceof HTMLButtonElement) {
+          const id = Number(event.target.dataset.id)
+          setFocus(id)
+          setHover(id)
+        }
+      },
       onPointerDown: down,
       onPointerMove: move,
       onPointerUp: up,
@@ -102,5 +120,3 @@ export function useBoard() {
     },
   }
 }
-
-export type BoardControls = ReturnType<typeof useBoard>

@@ -1,4 +1,4 @@
-import { memo, type MouseEvent } from "react"
+import { memo } from "react"
 import { Grid2x2, Maximize, Minus, Plus, ShieldCheck } from "lucide-react"
 import { useLock, useCountdown } from "./use-timers"
 import { color } from "./model"
@@ -47,15 +47,11 @@ const Cells = memo(function Cells({ state, focus }: { state: Game["state"]; focu
 })
 
 export function Board({ game, highlight }: { game: Game; highlight: boolean }) {
-  const b = useBoard()
+  const b = useBoard(game.claim)
   const { state } = game
   const { x, y, scale } = b.view
   const tile = b.hover === undefined ? undefined : state.tiles[b.hover]
   const seconds = useCountdown(tile ? tile.unlock - state.offset : 0)
-  function click(event: MouseEvent<HTMLDivElement>) {
-    if (event.detail && b.moved.current) return
-    if (event.target instanceof HTMLButtonElement) game.claim(Number(event.target.dataset.id))
-  }
   return (
     <section className="board panel">
       <div className="bar">
@@ -75,22 +71,7 @@ export function Board({ game, highlight }: { game: Game; highlight: boolean }) {
           </button>
         </div>
       </div>
-      <div
-        className="frame"
-        ref={b.frame}
-        {...b.events}
-        onClick={click}
-        onPointerOver={(e) => {
-          if (e.target instanceof HTMLButtonElement) b.setHover(Number(e.target.dataset.id))
-        }}
-        onFocus={(e) => {
-          if (e.target instanceof HTMLButtonElement) {
-            const id = Number(e.target.dataset.id)
-            b.setFocus(id)
-            b.setHover(id)
-          }
-        }}
-      >
+      <div className="frame" ref={b.frame} {...b.events}>
         <div
           aria-label="Tile board"
           role="group"
