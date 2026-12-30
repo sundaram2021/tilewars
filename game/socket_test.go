@@ -117,12 +117,17 @@ func TestSlowPeer(t *testing.T) {
 	fast := &peer{id: 1, queue: make(chan []byte, 5), cancel: func() { t.Error("fast peer dropped") }}
 	h.join(slow)
 	h.join(fast)
+	if slow.limiter != fast.limiter || len(slow.queue) != 0 || len(fast.queue) != 0 {
+		t.Fatal("duplicate tab did not share limits or polluted the event queue")
+	}
+	h.publish(Event{Type: "claimed"})
+	h.publish(Event{Type: "renamed"})
 	if ctx.Err() == nil || len(h.online) != 1 {
 		t.Fatal("backpressure or presence")
 	}
 	h.leave(slow)
 	h.publish(Event{Type: "claimed"})
-	if len(fast.queue) != 2 {
+	if len(fast.queue) != 3 {
 		t.Fatal("missed event")
 	}
 }

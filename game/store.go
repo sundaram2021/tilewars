@@ -107,5 +107,8 @@ func (s Store) Claim(ctx context.Context, player, id, version int) (Tile, bool, 
 		return t, err == nil, err
 	}
 	t, err = readTile(s.DB.QueryRow(ctx, "SELECT "+columns+" FROM tiles t JOIN players p ON p.id=t.owner_id WHERE t.id=$1", id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tile{}, false, nil
+	}
 	return t, false, err
 }

@@ -63,7 +63,6 @@ func TestFailedWrite(t *testing.T) {
 	p := &peer{id: 404, queue: make(chan []byte, 2), cancel: cancel}
 	s.hub.join(p)
 	defer s.hub.leave(p)
-	<-p.queue
 	id, version := 2, 0
 	s.apply(ctx, p, Command{Type: "claim", ID: &id, Version: &version, Request: 1})
 	select {

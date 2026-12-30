@@ -86,32 +86,6 @@ func (s *Server) initialize(ctx context.Context, c *websocket.Conn, token string
 	return wsjson.Write(ctx, c, Snapshot{"snapshot", tiles, player, time.Now().UnixMilli()})
 }
 
-func writeEvents(ctx context.Context, c *websocket.Conn, p *peer) {
-	defer p.cancel()
-	heartbeat := time.NewTicker(20 * time.Second)
-	defer heartbeat.Stop()
-	for {
-		var data []byte
-		select {
-		case <-ctx.Done():
-			return
-		case data = <-p.queue:
-		case <-heartbeat.C:
-		}
-		deadline, cancel := context.WithTimeout(ctx, 5*time.Second)
-		var err error
-		if data == nil {
-			err = c.Ping(deadline)
-		} else {
-			err = c.Write(deadline, websocket.MessageText, data)
-		}
-		cancel()
-		if err != nil {
-			return
-		}
-	}
-}
-
 func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
@@ -137,6 +111,10 @@ func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 		return
 	}
 	if !ok {
+		if tile.Owner.ID == 0 {
+			p.reject(cmd.Request, "Tile is unclaimed", nil)
+			return
+		}
 		reason := tile.Owner.Name + " got there first"
 		if tile.Owner.ID == p.id {
 			reason = "Already yours"

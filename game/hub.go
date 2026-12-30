@@ -3,8 +3,9 @@ package game
 import (
 	"context"
 	"encoding/json"
-	"golang.org/x/time/rate"
 	"sync"
+
+	"golang.org/x/time/rate"
 )
 
 type Event struct {
@@ -17,16 +18,22 @@ type Event struct {
 }
 
 type peer struct {
-	id      int
-	queue   chan []byte
-	cancel  context.CancelFunc
+	id       int
+	queue    chan []byte
+	presence chan []byte
+	cancel   context.CancelFunc
+	limiter  *rate.Limiter
+}
+
+type guest struct {
+	tabs    int
 	limiter *rate.Limiter
 }
 
 type hub struct {
 	mu      sync.Mutex
 	clients map[*peer]struct{}
-	online  map[int]int
+	online  map[int]guest
 }
 
 func (h *hub) join(p *peer) {
@@ -34,28 +41,54 @@ func (h *hub) join(p *peer) {
 	defer h.mu.Unlock()
 	if h.clients == nil {
 		h.clients = make(map[*peer]struct{})
-		h.online = make(map[int]int)
+		h.online = make(map[int]guest)
 	}
-	p.limiter = rate.NewLimiter(6, 10)
-	for other := range h.clients {
-		if other.id == p.id {
-			p.limiter = other.limiter
-			break
-		}
+	g := h.online[p.id]
+	if g.tabs == 0 {
+		g.limiter = rate.NewLimiter(6, 10)
 	}
+	g.tabs++
+	h.online[p.id] = g
+	p.limiter = g.limiter
+	p.presence = make(chan []byte, 1)
 	h.clients[p] = struct{}{}
-	h.online[p.id]++
-	h.send(Event{Type: "presence", Online: len(h.online)})
+	if g.tabs == 1 {
+		h.broadcastPresence()
+	} else {
+		p.presence <- h.presence()
+	}
 }
 
 func (h *hub) leave(p *peer) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.clients, p)
-	h.online[p.id]--
-	if h.online[p.id] == 0 {
+	g := h.online[p.id]
+	g.tabs--
+	if g.tabs == 0 {
 		delete(h.online, p.id)
-		h.send(Event{Type: "presence", Online: len(h.online)})
+		if len(h.clients) > 0 {
+			h.broadcastPresence()
+		}
+	} else {
+		h.online[p.id] = g
+	}
+}
+
+func (h *hub) presence() []byte {
+	data, _ := json.Marshal(Event{Type: "presence", Online: len(h.online)})
+	return data
+}
+
+// Only the latest count matters. Never use a tile update slot for presence.
+func (h *hub) broadcastPresence() {
+	data := h.presence()
+	for p := range h.clients {
+		select {
+		case <-p.presence:
+		default:
+		}
+		p.presence <- data
 	}
 }
 
@@ -73,13 +106,9 @@ func (p *peer) reject(request int, reason string, t *Tile) {
 }
 
 func (h *hub) publish(event Event) {
+	data, _ := json.Marshal(event)
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.send(event)
-}
-
-func (h *hub) send(event Event) {
-	data, _ := json.Marshal(event)
 	for p := range h.clients {
 		p.enqueue(data)
 	}
