@@ -13,6 +13,7 @@ import (
 type Server struct {
 	Store         Store
 	hub           hub
+	timings       claimTimes
 	afterSnapshot func()
 }
 
@@ -104,7 +105,9 @@ func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 		p.reject(cmd.Request, "Invalid tile or version", nil)
 		return
 	}
+	started := time.Now()
 	tile, ok, err := s.Store.Claim(ctx, p.id, *cmd.ID, *cmd.Version)
+	dbTime := time.Since(started)
 	if err != nil {
 		// An interrupted query can leave the commit outcome unknown. Resync all peers.
 		s.hub.publish(Event{Type: "resync"})
@@ -125,4 +128,5 @@ func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 		return
 	}
 	s.hub.publish(Event{Type: "claimed", Tile: &tile})
+	s.timings.observe(dbTime, time.Since(started))
 }
