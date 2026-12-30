@@ -2,7 +2,7 @@
   <img src="web/public/mark.svg" width="42" alt="" />
   <h1>TileWars</h1>
   <p>One shared board. 1,024 tiles. Hold the most to take the lead.</p>
-  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="#benchmarks">Benchmarks</a> · <a href="#trade-offs">Trade-offs</a></p>
+  <p><a href="https://tilewars-7tvy.onrender.com"><b>Play live</b></a> · <a href="#how-real-time-updates-work">Real-time updates</a> · <a href="#trade-offs">Trade-offs</a> · <a href="#benchmarks">Benchmarks</a></p>
   <a href="https://tilewars-7tvy.onrender.com/demo-100.mp4"><img src="docs/demo-100.webp" width="600" alt="A match starts with an empty board. 100 simulated players claim tiles in 100 colors and trade the lead nine times." /></a>
   <p>100 simulated players · 100 colors · 9 lead changes · <a href="https://tilewars-7tvy.onrender.com/demo-100.mp4">Play with controls (41s)</a></p>
 </div>
@@ -17,11 +17,14 @@ Pinch to zoom and drag to pan. On a keyboard, use the arrow keys and Enter.
 
 ## How it works
 
-I chose React to skip rendering unchanged tiles, TypeScript to check event types and Vite to build the site. Go serves the site and WebSockets on one port. Each socket has its own writer so slow connections don’t block others.
+I chose React to skip rendering unchanged tiles, TypeScript to check event types and Vite to build the site. Go serves the site and WebSockets on one port. PostgreSQL stores tile ownership across restarts.
 
-- For each claim, the browser sends the tile ID and version. Go identifies the player by cookie. One PostgreSQL update checks the version and lock, sets the owner and bumps the version. Only one claim can win per version.
-- After the commit, Go sends just the changed tile. Each browser updates its own leaderboard.
-- On connection, Go queues changes before reading the board, sends a fresh snapshot, then drains the queue. Clients ignore older versions. If a slow client fills its queue, it reconnects for a fresh snapshot.
+## How real-time updates work
+
+1. **Join.** Each browser opens a WebSocket. Go queues updates while it reads the board, sends the snapshot first, then sends any queued changes.
+2. **Claim.** A click sends the tile ID and version. Go identifies the player from their session cookie. One PostgreSQL update checks the lock and version, changes the owner and increments the version. If two players claim the same version, only one can win.
+3. **Broadcast.** Once PostgreSQL commits, Go sends only the changed tile to every connected browser. Each browser updates the board and leaderboard without a refresh and ignores older or duplicate tile versions.
+4. **Reconnect.** Each socket has its own writer and a bounded queue. If the queue fills, Go closes that connection so other players can keep playing. After a disconnect, the browser reconnects automatically and gets a fresh snapshot.
 
 ## Trade-offs
 
