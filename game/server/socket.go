@@ -1,27 +1,23 @@
-package game
+package server
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 	"net/http"
 	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
+
+	"github.com/sundaram2021/tilewars/game/postgres"
 )
 
-type Server struct {
-	Store         Store
-	hub           hub
-	timings       claimTimes
-	afterSnapshot func()
-}
-
 type Snapshot struct {
-	Type   string `json:"type"`
-	Tiles  []Tile `json:"tiles"`
-	Player Player `json:"player"`
-	Now    int64  `json:"now"`
+	Type   string          `json:"type"`
+	Tiles  []postgres.Tile `json:"tiles"`
+	Player postgres.Player `json:"player"`
+	Now    int64           `json:"now"`
 }
 
 type Command struct {
@@ -92,8 +88,8 @@ func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 	defer cancel()
 	if cmd.Type == "rename" {
 		player, err := s.Store.Rename(ctx, p.id, cmd.Name)
-		if errors.Is(err, errName) {
-			p.reject(cmd.Request, errName.Error(), nil)
+		if errors.Is(err, postgres.ErrInvalidName) {
+			p.reject(cmd.Request, postgres.ErrInvalidName.Error(), nil)
 		} else if err != nil {
 			p.reject(cmd.Request, "Could not save your name", nil)
 		} else {
@@ -128,5 +124,5 @@ func (s *Server) apply(ctx context.Context, p *peer, cmd Command) {
 		return
 	}
 	s.hub.publish(Event{Type: "claimed", Tile: &tile})
-	s.timings.observe(dbTime, time.Since(started))
+	s.timings.Observe(dbTime, time.Since(started))
 }

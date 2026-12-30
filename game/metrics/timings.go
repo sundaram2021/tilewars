@@ -1,4 +1,4 @@
-package game
+package metrics
 
 import (
 	"log"
@@ -9,14 +9,14 @@ import (
 
 const sampleCount = 100
 
-type claimTimes struct {
+type ClaimTimes struct {
 	mu       sync.Mutex
 	count    int
 	database [sampleCount]time.Duration
 	queued   [sampleCount]time.Duration
 }
 
-func (s *claimTimes) observe(db, total time.Duration) {
+func (s *ClaimTimes) Observe(db, total time.Duration) {
 	s.mu.Lock()
 	s.database[s.count] = db
 	s.queued[s.count] = total

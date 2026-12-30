@@ -1,4 +1,4 @@
-package game
+package server
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
 )
 
 func connect(t *testing.T, ctx context.Context, url string) *websocket.Conn {
@@ -57,7 +59,7 @@ func TestSnapshotRace(t *testing.T) {
 	defer cancel()
 	paused, resume := make(chan struct{}), make(chan struct{})
 	var pausedOnce atomic.Bool
-	s := Server{Store: testStore(t), afterSnapshot: func() {
+	s := Server{Store: testdb.New(t), afterSnapshot: func() {
 		if pausedOnce.CompareAndSwap(false, true) {
 			close(paused)
 			select {

@@ -1,4 +1,4 @@
-package game
+package server
 
 import (
 	"context"
@@ -6,10 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
 )
 
 func TestSessionBoundaries(t *testing.T) {
-	server := Server{Store: testStore(t)}
+	server := Server{Store: testdb.New(t)}
 	handler := server.Handler(true)
 	call := func(cookie *http.Cookie, header bool) *http.Response {
 		r := httptest.NewRequest("POST", "https://game.test/session", nil)
@@ -57,7 +59,7 @@ func TestSessionBoundaries(t *testing.T) {
 }
 
 func TestFailedWrite(t *testing.T) {
-	s := Server{Store: testStore(t)}
+	s := Server{Store: testdb.New(t)}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	p := &peer{id: 404, queue: make(chan []byte, 2), cancel: cancel}

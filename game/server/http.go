@@ -1,4 +1,4 @@
-package game
+package server
 
 import (
 	"context"
@@ -10,12 +10,22 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/time/rate"
+
+	"github.com/sundaram2021/tilewars/game/metrics"
+	"github.com/sundaram2021/tilewars/game/postgres"
 )
 
-func (s *Server) authenticate(r *http.Request) (string, Player, error) {
+type Server struct {
+	Store         postgres.Store
+	hub           hub
+	timings       metrics.ClaimTimes
+	afterSnapshot func()
+}
+
+func (s *Server) authenticate(r *http.Request) (string, postgres.Player, error) {
 	cookie, err := r.Cookie("tw")
 	if err != nil {
-		return "", Player{}, err
+		return "", postgres.Player{}, err
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()

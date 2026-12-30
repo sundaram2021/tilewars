@@ -1,14 +1,16 @@
-package game
+package postgres_test
 
 import (
 	"fmt"
 	"testing"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
 )
 
 func BenchmarkSnapshot(b *testing.B) {
 	for _, n := range []int{0, 16, 512, 1024} {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
-			s := testStore(b)
+			s := testdb.New(b)
 			ctx := b.Context()
 			p, err := s.Guest(ctx, "player", true)
 			if err != nil {

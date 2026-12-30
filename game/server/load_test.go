@@ -1,4 +1,4 @@
-package game
+package server
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
 )
 
 func TestLiveLoad(t *testing.T) {
@@ -32,7 +34,7 @@ func runLoad(t *testing.T, n int) {
 	const total = 300
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
-	s := Server{Store: testStore(t)}
+	s := Server{Store: testdb.New(t)}
 	server := httptest.NewServer(s.Handler(false))
 	t.Cleanup(server.Close)
 	clients := make([]*websocket.Conn, n)

@@ -1,50 +1,15 @@
-package game
+package postgres_test
 
 import (
-	"context"
 	"fmt"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"os"
 	"testing"
-	"time"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
+	"github.com/sundaram2021/tilewars/game/postgres"
 )
 
-func testStore(t testing.TB) Store {
-	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL tests")
-	}
-	ctx := context.Background()
-	cfg, err := pgxpool.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	schemaName := fmt.Sprintf("test_%d", time.Now().UnixNano())
-	cfg.MaxConns = 10
-	cfg.ConnConfig.RuntimeParams["search_path"] = schemaName
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if _, err = pool.Exec(ctx, "CREATE SCHEMA "+schemaName); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := pool.Exec(ctx, "DROP SCHEMA "+schemaName+" CASCADE"); err != nil {
-			t.Error(err)
-		}
-	})
-	s := Store{pool}
-	if err = s.Init(ctx); err != nil {
-		t.Fatal(err)
-	}
-	return s
-}
-
 func TestContention(t *testing.T) {
-	s := testStore(t)
+	s := testdb.New(t)
 	ctx := t.Context()
 	start := make(chan struct{})
 	results := make(chan bool, 100)
@@ -75,7 +40,7 @@ func TestContention(t *testing.T) {
 }
 
 func TestOwnership(t *testing.T) {
-	s := testStore(t)
+	s := testdb.New(t)
 	ctx := t.Context()
 	a, err := s.Guest(ctx, "one", true)
 	if err != nil {
@@ -85,7 +50,7 @@ func TestOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Rename(ctx, b.ID, "<script>"); err != errName {
+	if _, err = s.Rename(ctx, b.ID, "<script>"); err != postgres.ErrInvalidName {
 		t.Fatal("invalid name accepted")
 	}
 	if _, ok, err := s.Claim(ctx, a.ID, 0, 0); err != nil || !ok {

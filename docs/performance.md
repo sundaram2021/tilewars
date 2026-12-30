@@ -91,15 +91,15 @@ Use a disposable local PostgreSQL database. The Go tests create temporary schema
 ```sh
 export TEST_DATABASE_URL="$DATABASE_URL"
 go test -race ./...
-go test -run '^$' -bench BenchmarkSnapshot -benchmem -benchtime=150x -count=2 ./game
-LOAD_TEST=1 go test -race -count=1 -v -run TestLiveLoad ./game
+go test -run '^$' -bench BenchmarkSnapshot -benchmem -benchtime=150x -count=2 ./game/postgres
+LOAD_TEST=1 go test -race -count=1 -v -run TestLiveLoad ./game/server
 ```
 
 For a local profile including both client and server, run the following from the project root. The load test sends 300 claims per round at 20 per second. The race detector and profiling both add overhead, so I keep them off for timing comparisons.
 
 ```sh
 LOAD_TEST=1 go test -count=1 -run TestLiveLoad -o /tmp/tilewars.test \
-  -cpuprofile /tmp/cpu.pprof -memprofile /tmp/heap.pprof ./game
+  -cpuprofile /tmp/cpu.pprof -memprofile /tmp/heap.pprof ./game/server
 go tool pprof -top /tmp/tilewars.test /tmp/cpu.pprof
 go tool pprof -top -alloc_space /tmp/tilewars.test /tmp/heap.pprof
 ```

@@ -14,7 +14,7 @@ services:
         - readme.md
         - .github/**
         - web/tests/**
-        - game/*_test.go
+        - game/**/*_test.go
     envVars:
       - key: DATABASE_URL
         fromDatabase:

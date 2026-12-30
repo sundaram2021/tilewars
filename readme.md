@@ -79,7 +79,7 @@ Keep the local app running. Use a fresh board for the browser tests. The Go test
 ```sh
 export TEST_DATABASE_URL="$DATABASE_URL"
 go test -race ./...
-LOAD_TEST=1 go test -count=1 -v -run TestLiveLoad ./game
+LOAD_TEST=1 go test -count=1 -v -run TestLiveLoad ./game/server
 cd web
 npx playwright install chromium --only-shell
 npm test

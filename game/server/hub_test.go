@@ -1,9 +1,12 @@
-package game
+package server
 
 import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/sundaram2021/tilewars/game/internal/testdb"
+	"github.com/sundaram2021/tilewars/game/postgres"
 )
 
 func TestJoinBurst(t *testing.T) {
@@ -14,7 +17,7 @@ func TestJoinBurst(t *testing.T) {
 		h.join(p)
 		peers[i] = p
 	}
-	h.publish(Event{Type: "claimed", Tile: &Tile{ID: 7, Version: 1}})
+	h.publish(Event{Type: "claimed", Tile: &postgres.Tile{ID: 7, Version: 1}})
 	for _, p := range peers[1:] {
 		h.leave(p)
 	}
@@ -32,7 +35,7 @@ func TestJoinBurst(t *testing.T) {
 }
 
 func TestEmptyTileConflictStaysPrivate(t *testing.T) {
-	s := Server{Store: testStore(t)}
+	s := Server{Store: testdb.New(t)}
 	player, err := s.Store.Guest(t.Context(), "visitor", true)
 	if err != nil {
 		t.Fatal(err)

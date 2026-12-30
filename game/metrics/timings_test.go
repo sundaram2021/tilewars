@@ -1,4 +1,4 @@
-package game
+package metrics
 
 import (
 	"sync"
@@ -14,12 +14,12 @@ func TestClaimTimings(t *testing.T) {
 	if p95(samples[:]) != 95*time.Microsecond {
 		t.Fatal("wrong percentile")
 	}
-	var batch claimTimes
+	var batch ClaimTimes
 	var wg sync.WaitGroup
 	for i := range 205 {
 		wg.Go(func() {
 			d := time.Duration(i) * time.Microsecond
-			batch.observe(d, d+time.Microsecond)
+			batch.Observe(d, d+time.Microsecond)
 		})
 	}
 	wg.Wait()

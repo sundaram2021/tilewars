@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/sundaram2021/tilewars/game"
+
+	"github.com/sundaram2021/tilewars/game/postgres"
+	"github.com/sundaram2021/tilewars/game/server"
 )
 
 func main() {
@@ -28,11 +30,11 @@ func main() {
 		log.Fatal("Cannot open connection pool")
 	}
 	defer pool.Close()
-	s := game.Server{Store: game.Store{DB: pool}}
+	s := server.Server{Store: postgres.Store{DB: pool}}
 	if err = s.Store.Init(ctx); err != nil {
 		log.Fatal("Cannot initialize board")
 	}
-	server := http.Server{Addr: ":" + port, Handler: s.Handler(os.Getenv("RENDER") == "true"), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, WriteTimeout: 15 * time.Second}
+	httpServer := http.Server{Addr: ":" + port, Handler: s.Handler(os.Getenv("RENDER") == "true"), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, WriteTimeout: 15 * time.Second}
 	log.Println("Listening on", port)
-	log.Fatal(server.ListenAndServe())
+	log.Fatal(httpServer.ListenAndServe())
 }

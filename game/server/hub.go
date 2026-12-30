@@ -1,4 +1,4 @@
-package game
+package server
 
 import (
 	"context"
@@ -6,15 +6,17 @@ import (
 	"sync"
 
 	"golang.org/x/time/rate"
+
+	"github.com/sundaram2021/tilewars/game/postgres"
 )
 
 type Event struct {
-	Type    string  `json:"type"`
-	Tile    *Tile   `json:"tile,omitempty"`
-	Player  *Player `json:"player,omitempty"`
-	Online  int     `json:"online,omitempty"`
-	Reason  string  `json:"reason,omitempty"`
-	Request int     `json:"request,omitempty"`
+	Type    string           `json:"type"`
+	Tile    *postgres.Tile   `json:"tile,omitempty"`
+	Player  *postgres.Player `json:"player,omitempty"`
+	Online  int              `json:"online,omitempty"`
+	Reason  string           `json:"reason,omitempty"`
+	Request int              `json:"request,omitempty"`
 }
 
 type peer struct {
@@ -100,7 +102,7 @@ func (p *peer) enqueue(data []byte) {
 	}
 }
 
-func (p *peer) reject(request int, reason string, t *Tile) {
+func (p *peer) reject(request int, reason string, t *postgres.Tile) {
 	data, _ := json.Marshal(Event{Type: "rejected", Reason: reason, Request: request, Tile: t})
 	p.enqueue(data)
 }
