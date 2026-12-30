@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func testStore(t *testing.T) Store {
+func testStore(t testing.TB) Store {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -21,6 +21,7 @@ func testStore(t *testing.T) Store {
 		t.Fatal(err)
 	}
 	schemaName := fmt.Sprintf("test_%d", time.Now().UnixNano())
+	cfg.MaxConns = 10
 	cfg.ConnConfig.RuntimeParams["search_path"] = schemaName
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

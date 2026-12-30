@@ -73,9 +73,13 @@ func (s Store) Rename(ctx context.Context, id int, name string) (Player, error) 
 
 const columns = `t.id,t.version,(extract(epoch from t.unlock_at)*1000)::bigint,p.id,p.name,p.revision`
 
+func (t *Tile) fields() []any {
+	return []any{&t.ID, &t.Version, &t.Unlock, &t.Owner.ID, &t.Owner.Name, &t.Owner.Revision}
+}
+
 func readTile(row pgx.Row) (Tile, error) {
 	var t Tile
-	err := row.Scan(&t.ID, &t.Version, &t.Unlock, &t.Owner.ID, &t.Owner.Name, &t.Owner.Revision)
+	err := row.Scan(t.fields()...)
 	return t, err
 }
 
@@ -84,7 +88,13 @@ func (s Store) Snapshot(ctx context.Context) ([]Tile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Tile, error) { return readTile(row) })
+	var tile Tile
+	tiles := []Tile{}
+	_, err = pgx.ForEachRow(rows, tile.fields(), func() error {
+		tiles = append(tiles, tile)
+		return nil
+	})
+	return tiles, err
 }
 
 func (s Store) Claim(ctx context.Context, player, id, version int) (Tile, bool, error) {
