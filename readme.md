@@ -15,36 +15,43 @@ Pinch to zoom and drag to pan. On a keyboard, use the arrow keys and Enter.
 
 ## How it works
 
-I chose React so unchanged tiles can skip rendering. TypeScript checks event types as I code. Vite gives me fast local builds and static files that Go can serve.
+I chose React so unchanged tiles can skip rendering. TypeScript checks the event types, and Vite builds the frontend into static files.
 
-Go handles HTTP and WebSockets on one port. Each socket has its own write loop so a slow browser can’t hold up the others. I chose PostgreSQL to settle competing claims in one update and keep the board across restarts.
+Go serves the app and WebSockets on one port. Each socket has its own writer so a slow browser can’t hold up the others. PostgreSQL settles competing claims in one update and keeps the board across restarts.
 
 - **Identity.** A random cookie brings you back as the same guest. The server picks the owner from the session.
 - **Claims.** Each click sends the tile ID and version. One SQL update checks the version and lock, changes the owner and bumps the version. Only one player can win that version.
-- **Live updates.** After commit, Go sends the changed tile to everyone. Each browser builds the leaderboard from the board.
+- **Live updates.** Once PostgreSQL commits, Go pushes only the changed tile over WebSockets. Each browser counts the tiles to update its leaderboard.
 - **Reconnects.** I queue updates before reading the board, send the snapshot first, then drain the queue. Clients ignore old versions. If setup stalls, the client drops that attempt and retries with a delay. A fresh snapshot repairs any gaps.
 
 I kept presence and broadcasts in one process. Running multiple instances would need a shared event stream and presence tracking. Guest identities are tied to a browser, so clearing cookies loses access.
 
 ## Benchmarks
 
-I sent 300 claims per round at about 20 per second. I timed each claim from send to receipt by the other WebSocket clients, excluding setup and rendering. 95% of updates arrived within the p95 time.
+I sent 300 claims per round at about 20 per second from one cloud runner to Render in Singapore. I timed delivery to other WebSocket clients, excluding setup and rendering. The p95 is the time by which 95% of updates arrived.
 
-| Where | Clients | Peer updates | Median | p95 |
-| --- | ---: | ---: | ---: | ---: |
-| Local | 50 | 14,700 | 3.05 ms | 18.54 ms |
-| Local | 100 | 29,700 | 2.29 ms | 9.93 ms |
-| Render, first test | 50 | 14,700 | 81.9 ms | 111.5 ms |
-| Render, first test | 100 | 29,700 | 91.8 ms | 130.2 ms |
-| Render, new client | 50 | 14,700 | 247.7 ms | 678.8 ms |
-| Render, new client | 100 | 29,700 | 266.8 ms | 574.6 ms |
-| Render, 50-client repeat | 50 | 14,700 | 130.3 ms | 287.6 ms |
+| Players | Updates per run | Before p95 | New p95 | New ping p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 | 14,700 | 271.5 ms | 149.9 ms | 142.9 ms |
+| 100 | 29,700 | 455.6 ms | 195.1 ms | 183.1 ms |
 
-I ran the local tests on Linux with Go 1.27.5 and PostgreSQL 19. I ran both live tests from one cloud machine against Render in Singapore. The first used a WebSocket script. The retest ran the new connection code locally against the same live backend. It was slower. The first 50-client retest overlapped with browser tests, so I repeated it separately.
+All 44,400 expected updates arrived once after the change. When 100 players tried the same tile version, one won and 99 got a conflict.
 
-Across the three retest rounds, all 59,100 expected updates arrived once. When 100 clients raced for the same tile version, one won and 99 got a conflict.
+Both live rounds missed my 80 ms p95 target. Database work through queuing took 2.2–4.1 ms at p95. Idle pings took 97.6 ms at p95 on this route. Ping times also improved between runs, so I can’t credit the server changes for the full drop.
 
-Six session requests and two WebSocket upgrades needed a retry. All recovered. These runs don’t establish a capacity limit.
+### Go profiling
+
+Go’s CPU and allocation profiles pointed to the socket writer. I now reuse one write timer per connection, send heartbeats in the background and keep only the latest online count. Each client has a separate queue for tile changes. If it fills, I disconnect the client so it can reload the board.
+
+I ran each build twice locally with 100 clients and 600 claims per run. These are averages.
+
+| Go server | Before | After |
+| --- | ---: | ---: |
+| CPU time | 7.13 s | 4.54 s |
+| Bytes allocated per run | 50.15 MB | 2.35 MB |
+| Heap after garbage collection | 3.34 MB | 3.11 MB |
+
+[Full results, test setup and limits](docs/performance.md)
 
 ## Run locally
 
