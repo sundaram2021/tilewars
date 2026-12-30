@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"net/http"
+	"strings"
+	"time"
+
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/time/rate"
-	"net/http"
-	"time"
 )
 
 func (s *Server) authenticate(r *http.Request) (string, Player, error) {
@@ -59,10 +61,22 @@ func (s *Server) Handler(secure bool) http.Handler {
 		}
 		w.WriteHeader(200)
 	})
-	mux.Handle("GET /", http.FileServer(http.Dir("web/dist")))
+	mux.Handle("GET /", assets(http.Dir("web/dist")))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'none'")
 		mux.ServeHTTP(w, r)
+	})
+}
+
+func assets(root http.FileSystem) http.Handler {
+	files := http.FileServer(root)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		policy := "no-store"
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			policy = "public, max-age=31536000, immutable"
+		}
+		w.Header().Set("Cache-Control", policy)
+		files.ServeHTTP(w, r)
 	})
 }

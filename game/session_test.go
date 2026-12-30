@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/fstest"
 )
 
 func TestSessionBoundaries(t *testing.T) {
@@ -76,5 +77,23 @@ func TestFailedWrite(t *testing.T) {
 	tiles, err := s.Store.Snapshot(ctx)
 	if err != nil || len(tiles) != 0 {
 		t.Fatal(tiles, err)
+	}
+}
+
+func TestReleaseCache(t *testing.T) {
+	files := assets(http.FS(fstest.MapFS{
+		"index.html":        {Data: []byte("board")},
+		"assets/app-abc.js": {Data: []byte("script")},
+	}))
+	for path, policy := range map[string]string{
+		"/":                  "no-store",
+		"/assets/app-abc.js": "public, max-age=31536000, immutable",
+	} {
+		r := httptest.NewRequest("GET", path, nil)
+		rec := httptest.NewRecorder()
+		files.ServeHTTP(rec, r)
+		if rec.Code != 200 || rec.Header().Get("Cache-Control") != policy {
+			t.Error(path, rec.Code, rec.Header())
+		}
 	}
 }
